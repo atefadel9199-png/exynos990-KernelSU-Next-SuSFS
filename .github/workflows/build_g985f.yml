@@ -22,14 +22,16 @@ jobs:
           "$GITHUB_WORKSPACE/../tc/clang10/bin/clang" --version | head -1
       - name: Generate .config only
         run: |
-          export PATH="$GITHUB_WORKSPACE/../tc/clang10/bin:$PATH"
+          export PATH="$GITHUB_WORKSPACE/../tc/clang10/bin:$PATH" ARCH=arm64 LC_ALL=C
+          export PLATFORM_VERSION=13 ANDROID_MAJOR_VERSION=t SEC_BUILD_CONF_VENDOR_BUILD_OS=13
+          HCF='-fcommon -Wno-error -Wno-deprecated-declarations -Wno-implicit-function-declaration'
+          COMMON="ARCH=arm64 O=out CC=clang CROSS_COMPILE=aarch64-linux-android- CLANG_TRIPLE=aarch64-linux-gnu- KBUILD_HOSTCFLAGS=$HCF HOSTCFLAGS=$HCF"
           mkdir -p out
-          make O=out ARCH=arm64 CC=clang LD=ld.lld exynos9830-y2slte_defconfig
+          make $COMMON exynos9830-y2slte_defconfig
           cat arch/arm64/configs/ksu.config >> out/.config
-          make O=out ARCH=arm64 CC=clang LD=ld.lld olddefconfig
-          grep "^CONFIG_" out/.config | sort > /tmp/ours.sorted
-          grep "^CONFIG_" ci/working.config | sort > /tmp/work.sorted
-          cp /tmp/ours.sorted ours.sorted; cp /tmp/work.sorted work.sorted
+          make $COMMON olddefconfig
+          grep "^CONFIG_" out/.config | sort > ours.sorted
+          grep "^CONFIG_" ci/working.config | sort > work.sorted
           echo "=== enabled in WORKING, not in OURS ==="; comm -13 ours.sorted work.sorted
           echo "=== enabled in OURS, not in WORKING ==="; comm -23 ours.sorted work.sorted
           echo "counts: ours=$(wc -l < ours.sorted) working=$(wc -l < work.sorted)"
@@ -51,15 +53,10 @@ jobs:
         run: |
           export GIT_TERMINAL_PROMPT=0
           mkdir -p ../tc
-          for U in \
-            https://github.com/crdroidandroid/android_prebuilts_clang_host_linux-x86_clang-r370808.git \
-            https://github.com/ArrowOS/android_prebuilts_clang_host_linux-x86_clang-r370808.git \
-            https://github.com/LineageOS/android_prebuilts_clang_kernel_linux-x86_clang-r370808.git \
-            https://github.com/PixelExperience/prebuilts_clang_host_linux-x86_clang-r370808.git \
-            https://github.com/LineageOS/android_prebuilts_clang_kernel_linux-x86_clang-r416183b.git; do
-            rm -rf ../tc/clang10
-            if git clone --depth=1 "$U" ../tc/clang10 && [ -x ../tc/clang10/bin/clang ]; then break; fi
-          done
+          mkdir -p ../tc/clang10
+          curl -fL "https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/95a73ad44653a6574a708707c43e7be9684ea81f/clang-r370808.tar.gz" -o /tmp/clang.tgz
+          tar -xzf /tmp/clang.tgz -C ../tc/clang10
+          ../tc/clang10/bin/clang --version | head -1
           rm -rf ../tc/gcc49 && git clone --depth=1 https://github.com/LineageOS/android_prebuilts_gcc_linux-x86_aarch64_aarch64-linux-android-4.9.git ../tc/gcc49
       - name: Fix Firmware Blobs
         run: |
