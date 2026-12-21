@@ -17,7 +17,7 @@ jobs:
       - name: Clang 10.0.1 (r370808) from AOSP
         run: |
           mkdir -p "$GITHUB_WORKSPACE/../tc/clang10"
-          curl -fL "https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/95a73ad44653a6574a708707c43e7be9684ea81f/clang-r370808.tar.gz" -o /tmp/clang.tgz
+          curl -fL --retry 8 --retry-delay 15 --retry-all-errors "https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/95a73ad44653a6574a708707c43e7be9684ea81f/clang-r370808.tar.gz" -o /tmp/clang.tgz
           tar -xzf /tmp/clang.tgz -C "$GITHUB_WORKSPACE/../tc/clang10"
           "$GITHUB_WORKSPACE/../tc/clang10/bin/clang" --version | head -1
       - name: Generate .config only
@@ -54,7 +54,7 @@ jobs:
           export GIT_TERMINAL_PROMPT=0
           mkdir -p ../tc
           mkdir -p ../tc/clang10
-          curl -fL "https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/95a73ad44653a6574a708707c43e7be9684ea81f/clang-r370808.tar.gz" -o /tmp/clang.tgz
+          curl -fL --retry 8 --retry-delay 15 --retry-all-errors "https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/95a73ad44653a6574a708707c43e7be9684ea81f/clang-r370808.tar.gz" -o /tmp/clang.tgz
           tar -xzf /tmp/clang.tgz -C ../tc/clang10
           ../tc/clang10/bin/clang --version | head -1
           rm -rf ../tc/gcc49 && git clone --depth=1 https://github.com/LineageOS/android_prebuilts_gcc_linux-x86_aarch64_aarch64-linux-android-4.9.git ../tc/gcc49
