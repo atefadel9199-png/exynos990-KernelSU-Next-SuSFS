@@ -1,8 +1,47 @@
 name: Build S20+ G985F KSU-Next 3.4.0 (no Peer50)
 on:
   workflow_dispatch:
+    inputs:
+      mode:
+        description: "build or config"
+        required: false
+        default: "build"
 jobs:
+  config:
+    if: ${{ github.event.inputs.mode == 'config' }}
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: sudo apt-get update && sudo apt-get install -y bc bison flex libssl-dev libelf-dev build-essential curl
+      - name: Clang 10.0.1 (r370808) from AOSP
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/../tc/clang10"
+          curl -fL "https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/95a73ad44653a6574a708707c43e7be9684ea81f/clang-r370808.tar.gz" -o /tmp/clang.tgz
+          tar -xzf /tmp/clang.tgz -C "$GITHUB_WORKSPACE/../tc/clang10"
+          "$GITHUB_WORKSPACE/../tc/clang10/bin/clang" --version | head -1
+      - name: Generate .config only
+        run: |
+          export PATH="$GITHUB_WORKSPACE/../tc/clang10/bin:$PATH"
+          mkdir -p out
+          make O=out ARCH=arm64 CC=clang LD=ld.lld exynos9830-y2slte_defconfig
+          cat arch/arm64/configs/ksu.config >> out/.config
+          make O=out ARCH=arm64 CC=clang LD=ld.lld olddefconfig
+          grep "^CONFIG_" out/.config | sort > /tmp/ours.sorted
+          git show main:ci/working.config 2>/dev/null | grep "^CONFIG_" | sort > /tmp/work.sorted || true
+          cp /tmp/ours.sorted ours.sorted; cp /tmp/work.sorted work.sorted
+          echo "=== enabled in WORKING, not in OURS ==="; comm -13 ours.sorted work.sorted
+          echo "=== enabled in OURS, not in WORKING ==="; comm -23 ours.sorted work.sorted
+          echo "counts: ours=$(wc -l < ours.sorted) working=$(wc -l < work.sorted)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: config-diff
+          path: |
+            out/.config
+            ours.sorted
+            work.sorted
   build:
+    if: ${{ github.event.inputs.mode != 'config' }}
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
