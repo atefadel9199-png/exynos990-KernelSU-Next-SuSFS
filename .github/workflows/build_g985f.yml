@@ -28,7 +28,7 @@ jobs:
           cat arch/arm64/configs/ksu.config >> out/.config
           make O=out ARCH=arm64 CC=clang LD=ld.lld olddefconfig
           grep "^CONFIG_" out/.config | sort > /tmp/ours.sorted
-          git show main:ci/working.config 2>/dev/null | grep "^CONFIG_" | sort > /tmp/work.sorted || true
+          grep "^CONFIG_" ci/working.config | sort > /tmp/work.sorted
           cp /tmp/ours.sorted ours.sorted; cp /tmp/work.sorted work.sorted
           echo "=== enabled in WORKING, not in OURS ==="; comm -13 ours.sorted work.sorted
           echo "=== enabled in OURS, not in WORKING ==="; comm -23 ours.sorted work.sorted
