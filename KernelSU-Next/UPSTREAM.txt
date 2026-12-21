@@ -1,6 +1,6 @@
 KernelSU-Next upstream provenance
 =================================
 Source : https://github.com/KernelSU-Next/KernelSU-Next
-Tag    : v3.1.0-legacy-susfs
-Commit : ba4422f0556e10f40dda1887631d87a18ede4ec5
-Manager version code: 33024
+Tag    : v3.4.0-legacy
+Commit : 8af3d4fec33be32fa5d3f8dae4f380fac45bf2cd
+Note   : kernel/ replaced from v3.1.0-legacy-susfs. Only KernelSU-Next was changed.
